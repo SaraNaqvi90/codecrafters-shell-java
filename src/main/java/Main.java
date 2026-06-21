@@ -194,8 +194,16 @@ public class Main {
 
                 for (BackgroundJob job : backgroundJobs) {
                     if (job.process.isAlive()) {
+                        String marker = " ";
+
+                        if (job.jobNumber == nextJobNumber - 1) {
+                            marker = "+";
+                        } else if (job.jobNumber == nextJobNumber - 2) {
+                            marker = "-";
+                        }
+
                         String status = String.format("%-24s", "Running");
-                        printLine("[" + job.jobNumber + "]+  " + status + job.command,
+                        printLine("[" + job.jobNumber + "]" + marker + "  " + status + job.command,
                                 outputFile,
                                 appendOutput);
                     }
