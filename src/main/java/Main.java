@@ -1,10 +1,21 @@
 import java.util.Scanner;
 import java.io.File;
 import java.io.BufferedReader;
+import java.io.PrintWriter;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 
 public class Main {
+
+    private static void printLine(String text, String outputFile) throws Exception {
+        if (outputFile == null) {
+            System.out.println(text);
+        } else {
+            PrintWriter writer = new PrintWriter(outputFile);
+            writer.println(text);
+            writer.close();
+        }
+    }
 
     private static ArrayList<String> parseArguments(String input) {
         ArrayList<String> arguments = new ArrayList<>();
@@ -72,6 +83,23 @@ public class Main {
                 continue;
             }
 
+            String outputFile = null;
+            ArrayList<String> commandArguments = new ArrayList<>();
+
+            for (int i = 0; i < arguments.size(); i++) {
+                String argument = arguments.get(i);
+
+                if ((argument.equals(">") || argument.equals("1>"))
+                        && i + 1 < arguments.size()) {
+                    outputFile = arguments.get(i + 1);
+                    break;
+                }
+
+                commandArguments.add(argument);
+            }
+
+            arguments = commandArguments;
+
             // exit
             if (input.equals("exit")) {
                 break;
@@ -79,13 +107,13 @@ public class Main {
 
             // echo
             if (!arguments.isEmpty() && arguments.get(0).equals("echo")) {
-                System.out.println(String.join(" ", arguments.subList(1, arguments.size())));
+                printLine(String.join(" ", arguments.subList(1, arguments.size())), outputFile);
                 continue;
             }
 
             // pwd
             if (input.equals("pwd")) {
-                System.out.println(currentDirectory.getPath());
+                printLine(currentDirectory.getPath(), outputFile);
                 continue;
             }
 
@@ -120,10 +148,10 @@ public class Main {
                 if (command.equals("echo")
                         || command.equals("exit")
                         || command.equals("type")
-                        || command.equals("pwd")
-                        || command.equals("cd")) {
+                    || command.equals("pwd")
+                    || command.equals("cd")) {
 
-                    System.out.println(command + " is a shell builtin");
+                    printLine(command + " is a shell builtin", outputFile);
                 } else {
 
                     String path = System.getenv("PATH");
@@ -136,14 +164,14 @@ public class Main {
                         File file = new File(folders[i], command);
 
                         if (file.exists() && file.canExecute()) {
-                            System.out.println(command + " is " + file.getAbsolutePath());
+                            printLine(command + " is " + file.getAbsolutePath(), outputFile);
                             found = true;
                             break;
                         }
                     }
 
                     if (!found) {
-                        System.out.println(command + ": not found");
+                        printLine(command + ": not found", outputFile);
                     }
                 }
 
@@ -171,18 +199,27 @@ public class Main {
 
                     ProcessBuilder pb = new ProcessBuilder(cmd);
                     pb.directory(currentDirectory);
+                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                    if (outputFile != null) {
+                        pb.redirectOutput(new File(outputFile));
+                    }
 
                     Process process = pb.start();
 
-                    BufferedReader br =
-                            new BufferedReader(
-                                    new InputStreamReader(process.getInputStream()));
+                    if (outputFile == null) {
+                        BufferedReader br =
+                                new BufferedReader(
+                                        new InputStreamReader(process.getInputStream()));
 
-                    String line;
+                        String line;
 
-                    while ((line = br.readLine()) != null) {
-                        System.out.println(line);
+                        while ((line = br.readLine()) != null) {
+                            System.out.println(line);
+                        }
                     }
+
+                    process.waitFor();
 
                     found = true;
                     break;
