@@ -54,6 +54,63 @@ public class Main {
         return command;
     }
 
+    private static String jobMarker(BackgroundJob job, ArrayList<BackgroundJob> backgroundJobs) {
+        int currentJobNumber = -1;
+        int previousJobNumber = -1;
+
+        for (BackgroundJob backgroundJob : backgroundJobs) {
+            if (backgroundJob.jobNumber > currentJobNumber) {
+                previousJobNumber = currentJobNumber;
+                currentJobNumber = backgroundJob.jobNumber;
+            } else if (backgroundJob.jobNumber > previousJobNumber) {
+                previousJobNumber = backgroundJob.jobNumber;
+            }
+        }
+
+        if (job.jobNumber == currentJobNumber) {
+            return "+";
+        }
+
+        if (job.jobNumber == previousJobNumber) {
+            return "-";
+        }
+
+        return " ";
+    }
+
+    private static void showJobs(ArrayList<BackgroundJob> backgroundJobs,
+                                 boolean showRunningJobs,
+                                 String outputFile,
+                                 boolean appendOutput) throws Exception {
+        ArrayList<BackgroundJob> finishedJobs = new ArrayList<>();
+
+        for (BackgroundJob job : backgroundJobs) {
+            String marker = jobMarker(job, backgroundJobs);
+            String status;
+            String commandText;
+
+            if (job.process.isAlive()) {
+                if (!showRunningJobs) {
+                    continue;
+                }
+
+                status = String.format("%-24s", "Running");
+                commandText = job.command;
+            } else {
+                job.process.exitValue();
+                status = String.format("%-24s", "Done");
+                commandText = commandWithoutAmpersand(job.command);
+                finishedJobs.add(job);
+            }
+
+            printLine("[" + job.jobNumber + "]" + marker + "  " + status + commandText,
+                    outputFile,
+                    appendOutput);
+        }
+
+        backgroundJobs.removeAll(finishedJobs);
+    }
+
     private static ArrayList<String> parseArguments(String input) {
         ArrayList<String> arguments = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -113,6 +170,7 @@ public class Main {
 
         while (true) {
 
+            showJobs(backgroundJobs, false, null, false);
             System.out.print("$ ");
 
             String input = scanner.nextLine();
@@ -202,47 +260,7 @@ public class Main {
                     createEmptyFile(errorFile);
                 }
 
-                ArrayList<BackgroundJob> finishedJobs = new ArrayList<>();
-                int currentJobNumber = -1;
-                int previousJobNumber = -1;
-
-                for (BackgroundJob job : backgroundJobs) {
-                    if (job.jobNumber > currentJobNumber) {
-                        previousJobNumber = currentJobNumber;
-                        currentJobNumber = job.jobNumber;
-                    } else if (job.jobNumber > previousJobNumber) {
-                        previousJobNumber = job.jobNumber;
-                    }
-                }
-
-                for (BackgroundJob job : backgroundJobs) {
-                    String marker = " ";
-
-                    if (job.jobNumber == currentJobNumber) {
-                        marker = "+";
-                    } else if (job.jobNumber == previousJobNumber) {
-                        marker = "-";
-                    }
-
-                    String status;
-                    String commandText;
-
-                    if (job.process.isAlive()) {
-                        status = String.format("%-24s", "Running");
-                        commandText = job.command;
-                    } else {
-                        job.process.exitValue();
-                        status = String.format("%-24s", "Done");
-                        commandText = commandWithoutAmpersand(job.command);
-                        finishedJobs.add(job);
-                    }
-
-                    printLine("[" + job.jobNumber + "]" + marker + "  " + status + commandText,
-                            outputFile,
-                            appendOutput);
-                }
-
-                backgroundJobs.removeAll(finishedJobs);
+                showJobs(backgroundJobs, true, outputFile, appendOutput);
                 continue;
             }
 
