@@ -239,6 +239,55 @@ public class Main {
                 arguments.remove(arguments.size() - 1);
             }
 
+            // pipeline with two commands, like: cat file | wc
+            int pipeIndex = arguments.indexOf("|");
+
+            if (pipeIndex > 0 && pipeIndex < arguments.size() - 1) {
+                ArrayList<String> firstCommand =
+                        new ArrayList<>(arguments.subList(0, pipeIndex));
+                ArrayList<String> secondCommand =
+                        new ArrayList<>(arguments.subList(pipeIndex + 1, arguments.size()));
+
+                ProcessBuilder firstBuilder = new ProcessBuilder(firstCommand);
+                ProcessBuilder secondBuilder = new ProcessBuilder(secondCommand);
+
+                firstBuilder.directory(currentDirectory);
+                secondBuilder.directory(currentDirectory);
+
+                firstBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
+                secondBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                Process firstProcess = firstBuilder.start();
+                Process secondProcess = secondBuilder.start();
+
+                Thread pipeThread = new Thread(() -> {
+                    try {
+                        firstProcess.getInputStream().transferTo(secondProcess.getOutputStream());
+                        secondProcess.getOutputStream().close();
+                    } catch (Exception e) {
+                        // The right command may close early, for example: tail -f file | head -n 5
+                    }
+                });
+
+                pipeThread.start();
+
+                BufferedReader br =
+                        new BufferedReader(
+                                new InputStreamReader(secondProcess.getInputStream()));
+
+                String line;
+
+                while ((line = br.readLine()) != null) {
+                    printLine(line, outputFile, appendOutput);
+                }
+
+                secondProcess.waitFor();
+                firstProcess.destroy();
+                pipeThread.join(100);
+
+                continue;
+            }
+
             // exit
             if (input.equals("exit")) {
                 break;
