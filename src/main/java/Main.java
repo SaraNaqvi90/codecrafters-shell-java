@@ -25,6 +25,13 @@ public class Main {
         }
     }
 
+    private static void touchFile(String fileName) throws Exception {
+        if (fileName != null) {
+            FileWriter writer = new FileWriter(fileName, true);
+            writer.close();
+        }
+    }
+
     private static ArrayList<String> parseArguments(String input) {
         ArrayList<String> arguments = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -94,6 +101,7 @@ public class Main {
             String outputFile = null;
             String errorFile = null;
             boolean appendOutput = false;
+            boolean appendError = false;
             ArrayList<String> commandArguments = new ArrayList<>();
 
             for (int i = 0; i < arguments.size(); i++) {
@@ -117,6 +125,12 @@ public class Main {
                     break;
                 }
 
+                if (argument.equals("2>>") && i + 1 < arguments.size()) {
+                    errorFile = arguments.get(i + 1);
+                    appendError = true;
+                    break;
+                }
+
                 commandArguments.add(argument);
             }
 
@@ -129,14 +143,22 @@ public class Main {
 
             // echo
             if (!arguments.isEmpty() && arguments.get(0).equals("echo")) {
-                createEmptyFile(errorFile);
+                if (appendError) {
+                    touchFile(errorFile);
+                } else {
+                    createEmptyFile(errorFile);
+                }
                 printLine(String.join(" ", arguments.subList(1, arguments.size())), outputFile, appendOutput);
                 continue;
             }
 
             // pwd
             if (input.equals("pwd")) {
-                createEmptyFile(errorFile);
+                if (appendError) {
+                    touchFile(errorFile);
+                } else {
+                    createEmptyFile(errorFile);
+                }
                 printLine(currentDirectory.getPath(), outputFile, appendOutput);
                 continue;
             }
@@ -172,10 +194,14 @@ public class Main {
                 if (command.equals("echo")
                         || command.equals("exit")
                         || command.equals("type")
-                    || command.equals("pwd")
+                        || command.equals("pwd")
                     || command.equals("cd")) {
 
-                    createEmptyFile(errorFile);
+                    if (appendError) {
+                        touchFile(errorFile);
+                    } else {
+                        createEmptyFile(errorFile);
+                    }
                     printLine(command + " is a shell builtin", outputFile, appendOutput);
                 } else {
 
@@ -189,7 +215,11 @@ public class Main {
                         File file = new File(folders[i], command);
 
                         if (file.exists() && file.canExecute()) {
-                            createEmptyFile(errorFile);
+                            if (appendError) {
+                                touchFile(errorFile);
+                            } else {
+                                createEmptyFile(errorFile);
+                            }
                             printLine(command + " is " + file.getAbsolutePath(), outputFile, appendOutput);
                             found = true;
                             break;
@@ -197,7 +227,11 @@ public class Main {
                     }
 
                     if (!found) {
-                        createEmptyFile(errorFile);
+                        if (appendError) {
+                            touchFile(errorFile);
+                        } else {
+                            createEmptyFile(errorFile);
+                        }
                         printLine(command + ": not found", outputFile, appendOutput);
                     }
                 }
@@ -228,7 +262,11 @@ public class Main {
                     pb.directory(currentDirectory);
 
                     if (errorFile != null) {
-                        pb.redirectError(new File(errorFile));
+                        if (appendError) {
+                            pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(errorFile)));
+                        } else {
+                            pb.redirectError(new File(errorFile));
+                        }
                     } else {
                         pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                     }
