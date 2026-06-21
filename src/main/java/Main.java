@@ -163,6 +163,16 @@ public class Main {
                 continue;
             }
 
+            // jobs
+            if (!arguments.isEmpty() && arguments.get(0).equals("jobs")) {
+                if (appendError) {
+                    touchFile(errorFile);
+                } else {
+                    createEmptyFile(errorFile);
+                }
+                continue;
+            }
+
             // cd
             if (input.startsWith("cd ")) {
                 String directory = input.substring(3);
@@ -195,7 +205,8 @@ public class Main {
                         || command.equals("exit")
                         || command.equals("type")
                         || command.equals("pwd")
-                    || command.equals("cd")) {
+                        || command.equals("cd")
+                        || command.equals("jobs")) {
 
                     if (appendError) {
                         touchFile(errorFile);
