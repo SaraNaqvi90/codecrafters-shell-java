@@ -6,6 +6,33 @@ import java.util.ArrayList;
 
 public class Main {
 
+    private static ArrayList<String> parseArguments(String input) {
+        ArrayList<String> arguments = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean insideSingleQuotes = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char character = input.charAt(i);
+
+            if (character == '\'') {
+                insideSingleQuotes = !insideSingleQuotes;
+            } else if (Character.isWhitespace(character) && !insideSingleQuotes) {
+                if (current.length() > 0) {
+                    arguments.add(current.toString());
+                    current.setLength(0);
+                }
+            } else {
+                current.append(character);
+            }
+        }
+
+        if (current.length() > 0) {
+            arguments.add(current.toString());
+        }
+
+        return arguments;
+    }
+
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
@@ -16,6 +43,11 @@ public class Main {
             System.out.print("$ ");
 
             String input = scanner.nextLine();
+            ArrayList<String> arguments = parseArguments(input);
+
+            if (arguments.isEmpty()) {
+                continue;
+            }
 
             // exit
             if (input.equals("exit")) {
@@ -23,8 +55,8 @@ public class Main {
             }
 
             // echo
-            if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
+            if (!arguments.isEmpty() && arguments.get(0).equals("echo")) {
+                System.out.println(String.join(" ", arguments.subList(1, arguments.size())));
                 continue;
             }
 
@@ -96,8 +128,7 @@ public class Main {
             }
 
             // run external program
-            String[] parts = input.split(" ");
-            String command = parts[0];
+            String command = arguments.get(0);
 
             String path = System.getenv("PATH");
             String[] folders = path.split(File.pathSeparator);
@@ -112,9 +143,7 @@ public class Main {
 
                     ArrayList<String> cmd = new ArrayList<>();
 
-                    for (int j = 0; j < parts.length; j++) {
-                        cmd.add(parts[j]);
-                    }
+                    cmd.addAll(arguments);
 
                     ProcessBuilder pb = new ProcessBuilder(cmd);
                     pb.directory(currentDirectory);
