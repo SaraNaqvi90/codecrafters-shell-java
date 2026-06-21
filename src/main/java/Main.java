@@ -151,6 +151,7 @@ public class Main {
             }
 
             // run external program
+            // The command name is already unquoted by parseArguments().
             String command = arguments.get(0);
 
             String path = System.getenv("PATH");
