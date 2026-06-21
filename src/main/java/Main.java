@@ -9,6 +9,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
+        File currentDirectory = new File(".").getCanonicalFile();
 
         while (true) {
 
@@ -29,7 +30,20 @@ public class Main {
 
             // pwd
             if (input.equals("pwd")) {
-                System.out.println(new File(".").getCanonicalPath());
+                System.out.println(currentDirectory.getPath());
+                continue;
+            }
+
+            // cd
+            if (input.startsWith("cd ")) {
+                String directory = input.substring(3);
+                File target = new File(directory);
+
+                if (target.isAbsolute() && target.isDirectory()) {
+                    currentDirectory = target.getCanonicalFile();
+                } else {
+                    System.out.println("cd: " + directory + ": No such file or directory");
+                }
                 continue;
             }
 
@@ -41,7 +55,8 @@ public class Main {
                 if (command.equals("echo")
                         || command.equals("exit")
                         || command.equals("type")
-                        || command.equals("pwd")) {
+                        || command.equals("pwd")
+                        || command.equals("cd")) {
 
                     System.out.println(command + " is a shell builtin");
                 } else {
@@ -92,6 +107,7 @@ public class Main {
                     }
 
                     ProcessBuilder pb = new ProcessBuilder(cmd);
+                    pb.directory(currentDirectory);
 
                     Process process = pb.start();
 
