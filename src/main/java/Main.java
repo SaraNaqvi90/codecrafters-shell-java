@@ -44,6 +44,16 @@ public class Main {
         }
     }
 
+    private static String commandWithoutAmpersand(String command) {
+        command = command.trim();
+
+        if (command.endsWith("&")) {
+            command = command.substring(0, command.length() - 1).trim();
+        }
+
+        return command;
+    }
+
     private static ArrayList<String> parseArguments(String input) {
         ArrayList<String> arguments = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -192,22 +202,36 @@ public class Main {
                     createEmptyFile(errorFile);
                 }
 
+                ArrayList<BackgroundJob> finishedJobs = new ArrayList<>();
+
                 for (BackgroundJob job : backgroundJobs) {
-                    if (job.process.isAlive()) {
-                        String marker = " ";
+                    String marker = " ";
 
-                        if (job.jobNumber == nextJobNumber - 1) {
-                            marker = "+";
-                        } else if (job.jobNumber == nextJobNumber - 2) {
-                            marker = "-";
-                        }
-
-                        String status = String.format("%-24s", "Running");
-                        printLine("[" + job.jobNumber + "]" + marker + "  " + status + job.command,
-                                outputFile,
-                                appendOutput);
+                    if (job.jobNumber == nextJobNumber - 1) {
+                        marker = "+";
+                    } else if (job.jobNumber == nextJobNumber - 2) {
+                        marker = "-";
                     }
+
+                    String status;
+                    String commandText;
+
+                    if (job.process.isAlive()) {
+                        status = String.format("%-24s", "Running");
+                        commandText = job.command;
+                    } else {
+                        job.process.exitValue();
+                        status = String.format("%-24s", "Done");
+                        commandText = commandWithoutAmpersand(job.command);
+                        finishedJobs.add(job);
+                    }
+
+                    printLine("[" + job.jobNumber + "]" + marker + "  " + status + commandText,
+                            outputFile,
+                            appendOutput);
                 }
+
+                backgroundJobs.removeAll(finishedJobs);
                 continue;
             }
 
