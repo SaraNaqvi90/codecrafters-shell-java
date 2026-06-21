@@ -203,13 +203,24 @@ public class Main {
                 }
 
                 ArrayList<BackgroundJob> finishedJobs = new ArrayList<>();
+                int currentJobNumber = -1;
+                int previousJobNumber = -1;
+
+                for (BackgroundJob job : backgroundJobs) {
+                    if (job.jobNumber > currentJobNumber) {
+                        previousJobNumber = currentJobNumber;
+                        currentJobNumber = job.jobNumber;
+                    } else if (job.jobNumber > previousJobNumber) {
+                        previousJobNumber = job.jobNumber;
+                    }
+                }
 
                 for (BackgroundJob job : backgroundJobs) {
                     String marker = " ";
 
-                    if (job.jobNumber == nextJobNumber - 1) {
+                    if (job.jobNumber == currentJobNumber) {
                         marker = "+";
-                    } else if (job.jobNumber == nextJobNumber - 2) {
+                    } else if (job.jobNumber == previousJobNumber) {
                         marker = "-";
                     }
 
