@@ -296,6 +296,8 @@ public class Main {
                         } else {
                             pb.redirectOutput(new File(outputFile));
                         }
+                    } else if (runInBackground) {
+                        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                     }
 
                     Process process = pb.start();
