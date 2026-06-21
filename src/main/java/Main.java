@@ -368,6 +368,22 @@ public class Main {
                     continue;
                 }
 
+                if (pipelineCommands.size() > 2) {
+                    String pipelineOutput = null;
+
+                    for (ArrayList<String> pipelineCommand : pipelineCommands) {
+                        pipelineOutput = externalOutput(pipelineCommand,
+                                pipelineOutput,
+                                currentDirectory);
+                    }
+
+                    if (pipelineOutput != null) {
+                        System.out.print(pipelineOutput);
+                    }
+
+                    continue;
+                }
+
                 ArrayList<String> firstCommand = pipelineCommands.get(0);
                 ArrayList<String> secondCommand = pipelineCommands.get(1);
 
