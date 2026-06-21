@@ -114,6 +114,18 @@ public class Main {
         backgroundJobs.removeAll(finishedJobs);
     }
 
+    private static int nextJobNumber(ArrayList<BackgroundJob> backgroundJobs) {
+        int highestJobNumber = 0;
+
+        for (BackgroundJob job : backgroundJobs) {
+            if (job.jobNumber > highestJobNumber) {
+                highestJobNumber = job.jobNumber;
+            }
+        }
+
+        return highestJobNumber + 1;
+    }
+
     private static ArrayList<String> parseArguments(String input) {
         ArrayList<String> arguments = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -168,7 +180,6 @@ public class Main {
 
         Scanner scanner = new Scanner(System.in);
         File currentDirectory = new File(".").getCanonicalFile();
-        int nextJobNumber = 1;
         ArrayList<BackgroundJob> backgroundJobs = new ArrayList<>();
 
         while (true) {
@@ -389,9 +400,10 @@ public class Main {
                     Process process = pb.start();
 
                     if (runInBackground) {
-                        backgroundJobs.add(new BackgroundJob(nextJobNumber, process, input));
-                        System.out.println("[" + nextJobNumber + "] " + process.pid());
-                        nextJobNumber++;
+                        int jobNumber = nextJobNumber(backgroundJobs);
+
+                        backgroundJobs.add(new BackgroundJob(jobNumber, process, input));
+                        System.out.println("[" + jobNumber + "] " + process.pid());
                         found = true;
                         break;
                     }
