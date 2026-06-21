@@ -37,7 +37,13 @@ public class Main {
             // cd
             if (input.startsWith("cd ")) {
                 String directory = input.substring(3);
-                File target = new File(directory);
+                File target;
+
+                if (directory.equals("~")) {
+                    target = new File(System.getenv("HOME"));
+                } else {
+                    target = new File(directory);
+                }
 
                 if (!target.isAbsolute()) {
                     target = new File(currentDirectory, directory);
