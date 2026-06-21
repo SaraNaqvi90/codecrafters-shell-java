@@ -41,7 +41,7 @@ public class Main {
 
                         File file = new File(folders[i], command);
 
-                        if (file.exists()) {
+                        if (file.exists() && file.isFile()) {
                             System.out.println(command + " is " + file.getAbsolutePath());
                             found = true;
                             break;
