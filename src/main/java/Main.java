@@ -5,6 +5,7 @@ import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.concurrent.TimeUnit;
 
 public class Main {
 
@@ -88,6 +89,8 @@ public class Main {
             String marker = jobMarker(job, backgroundJobs);
             String status;
             String commandText;
+
+            job.process.waitFor(20, TimeUnit.MILLISECONDS);
 
             if (job.process.isAlive()) {
                 if (!showRunningJobs) {
