@@ -262,10 +262,21 @@ public class Main {
 
                 Thread pipeThread = new Thread(() -> {
                     try {
-                        firstProcess.getInputStream().transferTo(secondProcess.getOutputStream());
-                        secondProcess.getOutputStream().close();
+                        byte[] buffer = new byte[1024];
+                        int bytesRead;
+
+                        while ((bytesRead = firstProcess.getInputStream().read(buffer)) != -1) {
+                            secondProcess.getOutputStream().write(buffer, 0, bytesRead);
+                            secondProcess.getOutputStream().flush();
+                        }
                     } catch (Exception e) {
                         // The right command may close early, for example: tail -f file | head -n 5
+                    } finally {
+                        try {
+                            secondProcess.getOutputStream().close();
+                        } catch (Exception e) {
+                            // Nothing else to do here.
+                        }
                     }
                 });
 
