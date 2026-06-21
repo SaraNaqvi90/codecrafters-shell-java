@@ -8,6 +8,18 @@ import java.util.ArrayList;
 
 public class Main {
 
+    private static class BackgroundJob {
+        int jobNumber;
+        Process process;
+        String command;
+
+        BackgroundJob(int jobNumber, Process process, String command) {
+            this.jobNumber = jobNumber;
+            this.process = process;
+            this.command = command;
+        }
+    }
+
     private static void printLine(String text, String outputFile, boolean appendOutput) throws Exception {
         if (outputFile == null) {
             System.out.println(text);
@@ -87,6 +99,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
         File currentDirectory = new File(".").getCanonicalFile();
         int nextJobNumber = 1;
+        ArrayList<BackgroundJob> backgroundJobs = new ArrayList<>();
 
         while (true) {
 
@@ -177,6 +190,15 @@ public class Main {
                     touchFile(errorFile);
                 } else {
                     createEmptyFile(errorFile);
+                }
+
+                for (BackgroundJob job : backgroundJobs) {
+                    if (job.process.isAlive()) {
+                        String status = String.format("%-24s", "Running");
+                        printLine("[" + job.jobNumber + "]+  " + status + job.command,
+                                outputFile,
+                                appendOutput);
+                    }
                 }
                 continue;
             }
@@ -303,6 +325,7 @@ public class Main {
                     Process process = pb.start();
 
                     if (runInBackground) {
+                        backgroundJobs.add(new BackgroundJob(nextJobNumber, process, input));
                         System.out.println("[" + nextJobNumber + "] " + process.pid());
                         nextJobNumber++;
                         found = true;
