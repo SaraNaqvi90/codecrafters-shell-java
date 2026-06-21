@@ -17,6 +17,18 @@ public class Main {
 
             if (character == '\\' && insideSingleQuotes) {
                 current.append(character);
+            } else if (character == '\\' && insideDoubleQuotes && i + 1 < input.length()) {
+                char nextCharacter = input.charAt(i + 1);
+
+                if (nextCharacter == '"'
+                        || nextCharacter == '\\'
+                        || nextCharacter == '$'
+                        || nextCharacter == '`') {
+                    current.append(nextCharacter);
+                    i++;
+                } else {
+                    current.append(character);
+                }
             } else if (character == '\\' && !insideDoubleQuotes
                     && i + 1 < input.length()) {
                 current.append(input.charAt(i + 1));
