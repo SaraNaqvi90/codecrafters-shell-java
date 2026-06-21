@@ -126,6 +126,98 @@ public class Main {
         return highestJobNumber + 1;
     }
 
+    private static boolean isBuiltin(String command) {
+        return command.equals("echo")
+                || command.equals("exit")
+                || command.equals("type")
+                || command.equals("pwd")
+                || command.equals("cd")
+                || command.equals("jobs");
+    }
+
+    private static String builtinOutput(ArrayList<String> arguments, File currentDirectory) {
+        String command = arguments.get(0);
+
+        if (command.equals("echo")) {
+            return String.join(" ", arguments.subList(1, arguments.size())) + "\n";
+        }
+
+        if (command.equals("pwd")) {
+            return currentDirectory.getPath() + "\n";
+        }
+
+        if (command.equals("type") && arguments.size() > 1) {
+            String name = arguments.get(1);
+
+            if (isBuiltin(name)) {
+                return name + " is a shell builtin\n";
+            }
+
+            String path = System.getenv("PATH");
+            String[] folders = path.split(File.pathSeparator);
+
+            for (int i = 0; i < folders.length; i++) {
+                File file = new File(folders[i], name);
+
+                if (file.exists() && file.canExecute()) {
+                    return name + " is " + file.getAbsolutePath() + "\n";
+                }
+            }
+
+            return name + ": not found\n";
+        }
+
+        return "";
+    }
+
+    private static String externalOutput(ArrayList<String> arguments,
+                                         String input,
+                                         File currentDirectory) throws Exception {
+        ProcessBuilder pb = new ProcessBuilder(arguments);
+        pb.directory(currentDirectory);
+        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+        Process process = pb.start();
+
+        if (input != null) {
+            process.getOutputStream().write(input.getBytes());
+        }
+
+        process.getOutputStream().close();
+
+        BufferedReader br =
+                new BufferedReader(
+                        new InputStreamReader(process.getInputStream()));
+
+        StringBuilder output = new StringBuilder();
+        String line;
+
+        while ((line = br.readLine()) != null) {
+            output.append(line).append("\n");
+        }
+
+        process.waitFor();
+
+        return output.toString();
+    }
+
+    private static ArrayList<ArrayList<String>> splitPipeline(ArrayList<String> arguments) {
+        ArrayList<ArrayList<String>> commands = new ArrayList<>();
+        ArrayList<String> currentCommand = new ArrayList<>();
+
+        for (String argument : arguments) {
+            if (argument.equals("|")) {
+                commands.add(currentCommand);
+                currentCommand = new ArrayList<>();
+            } else {
+                currentCommand.add(argument);
+            }
+        }
+
+        commands.add(currentCommand);
+        return commands;
+    }
+
     private static ArrayList<String> parseArguments(String input) {
         ArrayList<String> arguments = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -243,10 +335,41 @@ public class Main {
             int pipeIndex = arguments.indexOf("|");
 
             if (pipeIndex > 0 && pipeIndex < arguments.size() - 1) {
-                ArrayList<String> firstCommand =
-                        new ArrayList<>(arguments.subList(0, pipeIndex));
-                ArrayList<String> secondCommand =
-                        new ArrayList<>(arguments.subList(pipeIndex + 1, arguments.size()));
+                ArrayList<ArrayList<String>> pipelineCommands = splitPipeline(arguments);
+                boolean hasBuiltin = false;
+
+                for (ArrayList<String> pipelineCommand : pipelineCommands) {
+                    if (!pipelineCommand.isEmpty() && isBuiltin(pipelineCommand.get(0))) {
+                        hasBuiltin = true;
+                    }
+                }
+
+                if (hasBuiltin) {
+                    String pipelineOutput = null;
+
+                    for (ArrayList<String> pipelineCommand : pipelineCommands) {
+                        if (pipelineCommand.isEmpty()) {
+                            continue;
+                        }
+
+                        if (isBuiltin(pipelineCommand.get(0))) {
+                            pipelineOutput = builtinOutput(pipelineCommand, currentDirectory);
+                        } else {
+                            pipelineOutput = externalOutput(pipelineCommand,
+                                    pipelineOutput,
+                                    currentDirectory);
+                        }
+                    }
+
+                    if (pipelineOutput != null) {
+                        System.out.print(pipelineOutput);
+                    }
+
+                    continue;
+                }
+
+                ArrayList<String> firstCommand = pipelineCommands.get(0);
+                ArrayList<String> secondCommand = pipelineCommands.get(1);
 
                 ProcessBuilder firstBuilder = new ProcessBuilder(firstCommand);
                 ProcessBuilder secondBuilder = new ProcessBuilder(secondCommand);
