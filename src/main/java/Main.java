@@ -86,6 +86,7 @@ public class Main {
 
         Scanner scanner = new Scanner(System.in);
         File currentDirectory = new File(".").getCanonicalFile();
+        int nextJobNumber = 1;
 
         while (true) {
 
@@ -135,6 +136,13 @@ public class Main {
             }
 
             arguments = commandArguments;
+
+            boolean runInBackground = false;
+
+            if (!arguments.isEmpty() && arguments.get(arguments.size() - 1).equals("&")) {
+                runInBackground = true;
+                arguments.remove(arguments.size() - 1);
+            }
 
             // exit
             if (input.equals("exit")) {
@@ -291,6 +299,13 @@ public class Main {
                     }
 
                     Process process = pb.start();
+
+                    if (runInBackground) {
+                        System.out.println("[" + nextJobNumber + "] " + process.pid());
+                        nextJobNumber++;
+                        found = true;
+                        break;
+                    }
 
                     if (outputFile == null) {
                         BufferedReader br =
