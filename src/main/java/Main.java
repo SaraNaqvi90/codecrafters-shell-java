@@ -27,6 +27,12 @@ public class Main {
                 continue;
             }
 
+            // pwd
+            if (input.equals("pwd")) {
+                System.out.println(new File(".").getCanonicalPath());
+                continue;
+            }
+
             // type
             if (input.startsWith("type ")) {
 
@@ -34,7 +40,8 @@ public class Main {
 
                 if (command.equals("echo")
                         || command.equals("exit")
-                        || command.equals("type")) {
+                        || command.equals("type")
+                        || command.equals("pwd")) {
 
                     System.out.println(command + " is a shell builtin");
                 } else {
