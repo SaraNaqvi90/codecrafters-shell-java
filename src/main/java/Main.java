@@ -15,7 +15,11 @@ public class Main {
         for (int i = 0; i < input.length(); i++) {
             char character = input.charAt(i);
 
-            if (character == '\'' && !insideDoubleQuotes) {
+            if (character == '\\' && !insideSingleQuotes && !insideDoubleQuotes
+                    && i + 1 < input.length()) {
+                current.append(input.charAt(i + 1));
+                i++;
+            } else if (character == '\'' && !insideDoubleQuotes) {
                 insideSingleQuotes = !insideSingleQuotes;
             } else if (character == '"' && !insideSingleQuotes) {
                 insideDoubleQuotes = !insideDoubleQuotes;
