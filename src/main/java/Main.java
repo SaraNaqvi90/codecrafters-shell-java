@@ -17,6 +17,13 @@ public class Main {
         }
     }
 
+    private static void createEmptyFile(String fileName) throws Exception {
+        if (fileName != null) {
+            PrintWriter writer = new PrintWriter(fileName);
+            writer.close();
+        }
+    }
+
     private static ArrayList<String> parseArguments(String input) {
         ArrayList<String> arguments = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -84,6 +91,7 @@ public class Main {
             }
 
             String outputFile = null;
+            String errorFile = null;
             ArrayList<String> commandArguments = new ArrayList<>();
 
             for (int i = 0; i < arguments.size(); i++) {
@@ -92,6 +100,11 @@ public class Main {
                 if ((argument.equals(">") || argument.equals("1>"))
                         && i + 1 < arguments.size()) {
                     outputFile = arguments.get(i + 1);
+                    break;
+                }
+
+                if (argument.equals("2>") && i + 1 < arguments.size()) {
+                    errorFile = arguments.get(i + 1);
                     break;
                 }
 
@@ -107,12 +120,14 @@ public class Main {
 
             // echo
             if (!arguments.isEmpty() && arguments.get(0).equals("echo")) {
+                createEmptyFile(errorFile);
                 printLine(String.join(" ", arguments.subList(1, arguments.size())), outputFile);
                 continue;
             }
 
             // pwd
             if (input.equals("pwd")) {
+                createEmptyFile(errorFile);
                 printLine(currentDirectory.getPath(), outputFile);
                 continue;
             }
@@ -151,6 +166,7 @@ public class Main {
                     || command.equals("pwd")
                     || command.equals("cd")) {
 
+                    createEmptyFile(errorFile);
                     printLine(command + " is a shell builtin", outputFile);
                 } else {
 
@@ -164,6 +180,7 @@ public class Main {
                         File file = new File(folders[i], command);
 
                         if (file.exists() && file.canExecute()) {
+                            createEmptyFile(errorFile);
                             printLine(command + " is " + file.getAbsolutePath(), outputFile);
                             found = true;
                             break;
@@ -171,6 +188,7 @@ public class Main {
                     }
 
                     if (!found) {
+                        createEmptyFile(errorFile);
                         printLine(command + ": not found", outputFile);
                     }
                 }
@@ -199,7 +217,12 @@ public class Main {
 
                     ProcessBuilder pb = new ProcessBuilder(cmd);
                     pb.directory(currentDirectory);
-                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                    if (errorFile != null) {
+                        pb.redirectError(new File(errorFile));
+                    } else {
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    }
 
                     if (outputFile != null) {
                         pb.redirectOutput(new File(outputFile));
