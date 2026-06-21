@@ -1,17 +1,18 @@
 import java.util.Scanner;
 import java.io.File;
 import java.io.BufferedReader;
+import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 
 public class Main {
 
-    private static void printLine(String text, String outputFile) throws Exception {
+    private static void printLine(String text, String outputFile, boolean appendOutput) throws Exception {
         if (outputFile == null) {
             System.out.println(text);
         } else {
-            PrintWriter writer = new PrintWriter(outputFile);
+            PrintWriter writer = new PrintWriter(new FileWriter(outputFile, appendOutput));
             writer.println(text);
             writer.close();
         }
@@ -92,6 +93,7 @@ public class Main {
 
             String outputFile = null;
             String errorFile = null;
+            boolean appendOutput = false;
             ArrayList<String> commandArguments = new ArrayList<>();
 
             for (int i = 0; i < arguments.size(); i++) {
@@ -100,6 +102,13 @@ public class Main {
                 if ((argument.equals(">") || argument.equals("1>"))
                         && i + 1 < arguments.size()) {
                     outputFile = arguments.get(i + 1);
+                    break;
+                }
+
+                if ((argument.equals(">>") || argument.equals("1>>"))
+                        && i + 1 < arguments.size()) {
+                    outputFile = arguments.get(i + 1);
+                    appendOutput = true;
                     break;
                 }
 
@@ -121,14 +130,14 @@ public class Main {
             // echo
             if (!arguments.isEmpty() && arguments.get(0).equals("echo")) {
                 createEmptyFile(errorFile);
-                printLine(String.join(" ", arguments.subList(1, arguments.size())), outputFile);
+                printLine(String.join(" ", arguments.subList(1, arguments.size())), outputFile, appendOutput);
                 continue;
             }
 
             // pwd
             if (input.equals("pwd")) {
                 createEmptyFile(errorFile);
-                printLine(currentDirectory.getPath(), outputFile);
+                printLine(currentDirectory.getPath(), outputFile, appendOutput);
                 continue;
             }
 
@@ -167,7 +176,7 @@ public class Main {
                     || command.equals("cd")) {
 
                     createEmptyFile(errorFile);
-                    printLine(command + " is a shell builtin", outputFile);
+                    printLine(command + " is a shell builtin", outputFile, appendOutput);
                 } else {
 
                     String path = System.getenv("PATH");
@@ -181,7 +190,7 @@ public class Main {
 
                         if (file.exists() && file.canExecute()) {
                             createEmptyFile(errorFile);
-                            printLine(command + " is " + file.getAbsolutePath(), outputFile);
+                            printLine(command + " is " + file.getAbsolutePath(), outputFile, appendOutput);
                             found = true;
                             break;
                         }
@@ -189,7 +198,7 @@ public class Main {
 
                     if (!found) {
                         createEmptyFile(errorFile);
-                        printLine(command + ": not found", outputFile);
+                        printLine(command + ": not found", outputFile, appendOutput);
                     }
                 }
 
@@ -225,7 +234,11 @@ public class Main {
                     }
 
                     if (outputFile != null) {
-                        pb.redirectOutput(new File(outputFile));
+                        if (appendOutput) {
+                            pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(outputFile)));
+                        } else {
+                            pb.redirectOutput(new File(outputFile));
+                        }
                     }
 
                     Process process = pb.start();
