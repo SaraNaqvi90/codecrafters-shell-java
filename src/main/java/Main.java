@@ -39,7 +39,11 @@ public class Main {
                 String directory = input.substring(3);
                 File target = new File(directory);
 
-                if (target.isAbsolute() && target.isDirectory()) {
+                if (!target.isAbsolute()) {
+                    target = new File(currentDirectory, directory);
+                }
+
+                if (target.isDirectory()) {
                     currentDirectory = target.getCanonicalFile();
                 } else {
                     System.out.println("cd: " + directory + ": No such file or directory");
