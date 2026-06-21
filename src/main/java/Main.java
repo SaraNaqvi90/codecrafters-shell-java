@@ -15,7 +15,9 @@ public class Main {
         for (int i = 0; i < input.length(); i++) {
             char character = input.charAt(i);
 
-            if (character == '\\' && !insideSingleQuotes && !insideDoubleQuotes
+            if (character == '\\' && insideSingleQuotes) {
+                current.append(character);
+            } else if (character == '\\' && !insideDoubleQuotes
                     && i + 1 < input.length()) {
                 current.append(input.charAt(i + 1));
                 i++;
