@@ -10,13 +10,18 @@ public class Main {
         ArrayList<String> arguments = new ArrayList<>();
         StringBuilder current = new StringBuilder();
         boolean insideSingleQuotes = false;
+        boolean insideDoubleQuotes = false;
 
         for (int i = 0; i < input.length(); i++) {
             char character = input.charAt(i);
 
-            if (character == '\'') {
+            if (character == '\'' && !insideDoubleQuotes) {
                 insideSingleQuotes = !insideSingleQuotes;
-            } else if (Character.isWhitespace(character) && !insideSingleQuotes) {
+            } else if (character == '"' && !insideSingleQuotes) {
+                insideDoubleQuotes = !insideDoubleQuotes;
+            } else if (Character.isWhitespace(character)
+                    && !insideSingleQuotes
+                    && !insideDoubleQuotes) {
                 if (current.length() > 0) {
                     arguments.add(current.toString());
                     current.setLength(0);
